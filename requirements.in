@@ -1,0 +1,7 @@
+# Direct runtime dependencies. requirements.txt is the compiled, fully pinned lock.
+anthropic
+fastapi
+pydantic
+pydantic-settings
+sqlalchemy
+uvicorn

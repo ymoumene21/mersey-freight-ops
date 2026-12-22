@@ -1,0 +1,24 @@
+[project]
+name = "mersey-freight-ops"
+version = "1.0.0"
+description = "AI operations assistant for a fictional logistics company"
+requires-python = ">=3.13"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "SIM", "C4", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S106", "S608"]
+"app/db/seed.py" = ["S311"]
+"scripts/*" = ["S607"]
+"scripts/check_ui.py" = ["S101"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["error"]

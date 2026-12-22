@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Invoice matching and delivery performance for Mersey Freight, a fictional company." />
+    <title>Invoices, Mersey Freight</title>
+    <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/static/fonts/instrument-sans-regular.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/static/styles.css" />
+    <script type="module" src="/static/js/main.js"></script>
+  </head>
+  <body data-view="invoices" data-pane="queue" data-assistant="closed">
+    <header class="topbar" id="topbar">
+      <a class="skip-link" href="#main">Skip to content</a>
+      <h1 class="brand">Mersey Freight</h1>
+      <nav aria-label="Main">
+        <a href="#/" id="nav-invoices" aria-current="page">Invoices</a>
+        <a href="#/suppliers" id="nav-suppliers">Suppliers</a>
+      </nav>
+      <p class="topbar-status">
+        <span id="as-of"></span>
+        <span id="mode" class="mode" hidden></span>
+      </p>
+      <button type="button" class="topbar-button" id="toggle-assistant" aria-controls="assistant" aria-expanded="false">Assistant</button>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <section class="queue pane" aria-labelledby="queue-title">
+        <div class="pane-head">
+          <h2 id="queue-title">Invoice discrepancies</h2>
+          <p id="queue-summary" role="status">Checking invoices against purchase orders</p>
+        </div>
+        <form class="filters" id="filters" aria-label="Filter invoices">
+          <fieldset class="types" id="types"><legend class="visually-hidden">Problem</legend></fieldset>
+          <label class="field">Supplier <select name="supplier_id"><option value="">All suppliers</option></select></label>
+          <label class="field">
+            Status
+            <select name="status">
+              <option value="to_chase">To chase</option>
+              <option value="chased">Chased</option>
+              <option value="outstanding">All open</option>
+              <option value="credited">Credited</option>
+              <option value="all">All</option>
+            </select>
+          </label>
+          <label class="field">More than £ <input name="more_than_gbp" type="number" min="0" max="10000000" step="0.01" inputmode="decimal" placeholder="0" /></label>
+        </form>
+        <div id="queue" aria-busy="true"></div>
+      </section>
+
+      <section class="sheet pane" id="sheet" aria-label="Selected invoice">
+        <div class="sheet-bar">
+          <a href="#/" class="back" id="back">Back to invoices</a>
+          <span id="position"></span>
+          <button type="button" class="button" id="previous">Previous</button>
+          <button type="button" class="button" id="next">Next</button>
+        </div>
+        <p class="notice" id="notice" role="status"></p>
+        <div id="sheet-content" aria-busy="true"></div>
+        <div class="sheet-actions" id="sheet-actions" hidden>
+          <button type="button" class="button" id="copy-email">Copy email</button>
+          <button type="button" class="button" id="mark-chased">Mark as chased</button>
+          <span id="action-status" role="status"></span>
+        </div>
+      </section>
+
+      <section class="suppliers pane" id="suppliers" aria-labelledby="suppliers-title">
+        <div class="pane-head">
+          <h2 id="suppliers-title">Suppliers</h2>
+          <p id="suppliers-summary" role="status"></p>
+        </div>
+        <div id="suppliers-content" aria-busy="true"></div>
+        <p class="note">
+          Late means after the promised date, with no grace period. Only completed deliveries count.
+        </p>
+        <p class="note"><span id="data-note"></span>Mersey Freight and all data shown are fictional. <a href="/docs">API reference</a></p>
+      </section>
+    </main>
+
+    <div class="assistant" id="assistant" role="complementary" aria-labelledby="assistant-title" tabindex="-1">
+      <div class="assistant-head">
+        <h2 id="assistant-title">Assistant</h2>
+        <button type="button" class="link" id="clear-chat" hidden>New conversation</button>
+        <button type="button" class="link" id="close-assistant">Close</button>
+      </div>
+      <div class="messages" id="messages" role="log" aria-label="Conversation" tabindex="0">
+        <div id="welcome">
+          <p>Ask about invoices, suppliers or deliveries. Every answer shows the tools it used.</p>
+          <ul class="suggestions" id="suggestions"></ul>
+          <p id="mode-notice" class="mode-notice" hidden></p>
+        </div>
+      </div>
+      <form id="chat-form" class="composer">
+        <label for="chat-input" class="visually-hidden">Your question</label>
+        <textarea id="chat-input" rows="1" maxlength="2000" placeholder="Ask a question" required></textarea>
+        <button type="submit" class="button primary" id="send">Send</button>
+      </form>
+    </div>
+    <noscript><p class="empty">This workspace needs JavaScript.</p></noscript>
+  </body>
+</html>

@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=https://render.com/schema/render.yaml.json
+services:
+  - type: web
+    name: mersey-freight-ops
+    runtime: python # Version comes from .python-version
+    plan: free
+    region: frankfurt
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:create_app --factory --host 0.0.0.0 --port $PORT
+    healthCheckPath: /healthz
+    autoDeployTrigger: checksPass # Deploy only after CI succeeds
+    envVars:
+      # Leave blank for demonstration mode. Render asks for it when the blueprint is created.
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: LIVE_REQUESTS_PER_HOUR
+        value: "30"

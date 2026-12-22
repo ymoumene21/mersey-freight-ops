@@ -1,0 +1,7 @@
+-r requirements.in
+check-jsonschema
+httpx2
+mypy
+pip-audit
+pytest
+ruff

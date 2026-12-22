@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: mypy app
+      - run: pytest
+      - name: Validate the Render blueprint
+        run: check-jsonschema --schemafile https://render.com/schema/render.yaml.json render.yaml
+      - name: Audit runtime dependencies for known vulnerabilities
+        run: pip-audit --requirement requirements.txt --no-deps --disable-pip
+
+  start:
+    # Installs and starts the application the way Render does.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PORT: "10000"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+      - run: pip install -r requirements.txt
+      - name: Start and check health, page and a chat reply
+        run: |
+          uvicorn app.main:create_app --factory --host 0.0.0.0 --port "$PORT" &
+          curl --fail --silent --show-error --retry 15 --retry-delay 1 --retry-all-errors "http://127.0.0.1:$PORT/healthz"
+          curl --fail --silent "http://127.0.0.1:$PORT/" | grep -q "Mersey Freight"
+          curl --fail --silent --json '{"message": "Which supplier is late most often?"}' \
+            "http://127.0.0.1:$PORT/api/chat" | grep -q "Halewood"
