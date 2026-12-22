@@ -8,6 +8,9 @@ The model chooses which tools to run. Tested Python code does the matching and t
 
 ![Invoice queue, the selected invoice reconciled line by line against its order, and the assistant](docs/screenshot.png)
 
+**[Live demo](https://mersey-freight-ops.onrender.com)**: runs in demonstration mode, with no AI model connected. It
+sleeps when idle, so the first visit can take about a minute.
+
 **[Two-minute video](docs/walkthrough.mp4)** (silent, captioned, recorded in demonstration mode) ·
 [Walkthrough script](docs/WALKTHROUGH.md) · [Data and matching rules](docs/DATA.md)
 
