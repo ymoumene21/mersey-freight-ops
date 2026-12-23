@@ -13,8 +13,11 @@ from enum import StrEnum
 from typing import Any
 
 from pydantic import BaseModel
-from sqlalchemy import ColumnElement, Select, case, func, select
+from sqlalchemy import ColumnElement, Integer, Select, case, func, select
+from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.orm import InstrumentedAttribute, Session
+from sqlalchemy.sql.compiler import SQLCompiler
+from sqlalchemy.sql.functions import FunctionElement
 
 from app.db.models import Delivery, Invoice, InvoiceLine, PurchaseOrder, Supplier
 from app.db.seed import DATA_AS_OF
@@ -80,8 +83,27 @@ def _result(
     )
 
 
+class _DaysBetween(FunctionElement[int]):
+    """Whole days from the second date to the first. The databases spell this differently."""
+
+    type = Integer()
+    inherit_cache = True
+
+
+@compiles(_DaysBetween, "postgresql")
+def _postgres_days(element: _DaysBetween, compiler: SQLCompiler, **kw: Any) -> str:
+    later, earlier = (compiler.process(c, **kw) for c in element.clauses)
+    return f"({later} - {earlier})"
+
+
+@compiles(_DaysBetween, "sqlite")
+def _sqlite_days(element: _DaysBetween, compiler: SQLCompiler, **kw: Any) -> str:
+    later, earlier = (compiler.process(c, **kw) for c in element.clauses)
+    return f"(julianday({later}) - julianday({earlier}))"
+
+
 _LATE = Delivery.delivered_date > Delivery.promised_date
-_DAYS_LATE = func.julianday(Delivery.delivered_date) - func.julianday(Delivery.promised_date)
+_DAYS_LATE = _DaysBetween(Delivery.delivered_date, Delivery.promised_date)
 _LATE_DEFINITION = (
     "A delivery is late when it arrived after its promised date, with no grace period. Only "
     "completed deliveries count, so goods still awaited are not included."
@@ -118,7 +140,7 @@ def supplier_lateness(session: Session, params: QueryParams) -> QueryResult:
             "completed_deliveries": completed,
             "late_deliveries": late,
             "late_percentage": percentage(late, completed),
-            "average_days_late_when_late": round(average or 0, 1),
+            "average_days_late_when_late": round(float(average or 0), 1),
         }
         for supplier_id, name, completed, late, average in session.execute(statement)
     ]

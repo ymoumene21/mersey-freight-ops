@@ -132,6 +132,14 @@ platformdirs==4.16.0
     # via pip-audit
 pluggy==1.7.0
     # via pytest
+psycopg==3.3.10
+    # via
+    #   -c requirements.txt
+    #   -r requirements.in
+psycopg-binary==3.3.10 ; platform_machine != 'ARM64' or sys_platform != 'win32'
+    # via
+    #   -c requirements.txt
+    #   -r requirements.in
 py-serializable==2.2.0
     # via cyclonedx-python-lib
 pydantic==2.14.4
@@ -225,6 +233,10 @@ typing-inspection==0.4.5
     #   fastapi
     #   pydantic
     #   pydantic-settings
+tzdata==2026.6 ; sys_platform == 'win32'
+    # via
+    #   -c requirements.txt
+    #   psycopg
 urllib3==2.8.1
     # via requests
 uvicorn==0.58.0

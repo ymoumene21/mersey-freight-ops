@@ -15,6 +15,15 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_PASSWORD: throwaway
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready --host 127.0.0.1" --health-interval 2s --health-timeout 3s --health-retries 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -28,7 +37,12 @@ jobs:
       - run: ruff check .
       - run: ruff format --check .
       - run: mypy app
-      - run: pytest
+      - name: Test on SQLite
+        run: pytest
+      - name: Test on Postgres
+        run: pytest
+        env:
+          TEST_POSTGRES_OWNER_URL: postgresql://postgres:throwaway@127.0.0.1/postgres
       - name: Validate the Render blueprint
         run: check-jsonschema --schemafile https://render.com/schema/render.yaml.json render.yaml
       - name: Audit runtime dependencies for known vulnerabilities
@@ -55,3 +69,20 @@ jobs:
           curl --fail --silent "http://127.0.0.1:$PORT/" | grep -q "Mersey Freight"
           curl --fail --silent --json '{"message": "Which supplier is late most often?"}' \
             "http://127.0.0.1:$PORT/api/chat" | grep -q "Halewood"
+
+  docker:
+    # Builds the image and runs it against Postgres, as in compose.yaml.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker compose up --build --detach --wait app
+      - name: Check health and a chat reply
+        run: |
+          curl --fail --silent --show-error http://127.0.0.1:8000/healthz
+          curl --fail --silent --json '{"message": "Which supplier is late most often?"}' \
+            http://127.0.0.1:8000/api/chat | grep -q "Halewood"
+      - if: failure()
+        run: docker compose logs

@@ -57,6 +57,17 @@ without a key, run `ant auth login`
 ([install the CLI](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart)) and set
 `AGENT_MODE=live`.
 
+### With Docker and Postgres
+
+```bash
+docker compose up --build
+```
+
+This starts Postgres, creates the data and a read-only login, then starts the app at
+http://localhost:8000. It uses the key in `.env` if there is one. To use your own Postgres server, set
+the two database addresses in `.env` and run `python -m app.db.postgres` once. Windows on ARM needs
+Docker for Postgres, because the driver has no build for it.
+
 ### Environment variables
 
 All are optional.
@@ -67,6 +78,8 @@ All are optional.
 | `AGENT_MODE` | `auto` | `auto` is live when a key is set, otherwise demo. `live` or `demo` forces one. |
 | `ANTHROPIC_MODEL` | `claude-opus-5-6` | Claude model. This default needs an organisation with 30-day data retention. |
 | `LIVE_REQUESTS_PER_HOUR` | `60` | Cap on live chat requests, to limit cost |
+| `DATABASE_URL` | none | Postgres, using the read-only login. Without it the app uses SQLite. |
+| `DATABASE_OWNER_URL` | none | Only for the setup command. The app never needs it. |
 | `DATABASE_PATH` | `data/mersey_freight.db` | SQLite file |
 
 ## Architecture
@@ -81,8 +94,8 @@ flowchart LR
     Demo --> Tools
     API --> Services
     Tools --> Services["Business logic<br/>app/services"]
-    Services -->|read-only| DB[("SQLite")]
-    Seed["Seed data<br/>app/db/seed.py"] -->|at startup| DB
+    Services -->|read-only| DB[("Postgres or SQLite")]
+    Seed["Seed data<br/>app/db/seed.py"] -->|at setup| DB
 ```
 
 ```
@@ -93,10 +106,12 @@ app/
   db/                 schema, read-only connection, synthetic data
   static/             interface: plain HTML, CSS and JavaScript, self-hosted font
   main.py             application factory, errors, security headers
-tests/                152 tests, no network access
+tests/                automated tests, no paid API calls
 design-system/        colours, type and layout rules for the interface
 docs/                 data reference, walkthrough script, video
 scripts/              live model evaluation, browser checks, walkthrough recorder
+Dockerfile            the app as a container
+compose.yaml          the app with Postgres
 render.yaml           Render blueprint
 ```
 
@@ -156,6 +171,9 @@ pytest
 ruff check . && ruff format --check . && mypy app
 ```
 
+The suite runs on SQLite by default. Set `TEST_POSTGRES_OWNER_URL` to a throwaway server to run it on
+Postgres, with extra tests for setup and permissions. CI does both.
+
 The tests cover matching, money, lateness, query safety, tools, the agent loop, email drafting, the
 API and error handling. Agent tests use the real Anthropic SDK over a scripted HTTP transport, so
 they check the actual requests without calling the service.
@@ -171,8 +189,10 @@ work. They cannot prove that the model chooses well. That needs the real model:
 python -m scripts.evaluate_live    # needs a key, makes paid API calls
 ```
 
-It asks eight questions, including a prompt injection and an invoice that does not exist, and checks the
-tools used, the key facts and which invoices were drafted. **It has not yet been run against the real
+It asks 30 questions, including a prompt injection and an invoice that does not exist, and checks the
+key facts, the tools used and which invoices were drafted. The pass mark is 90%. Twelve questions are
+held out: they are scored but never used to adjust the prompt. The automated tests check the answer key
+against the data. **It has not yet been run against the real
 API,** because this project was built without a key.
 
 CI runs all of this on every push and pull request. It also validates `render.yaml`, audits
@@ -205,8 +225,9 @@ no login, so anyone with the link can use your hourly allowance.
 
 ## Security
 
-- **Read-only data.** Requests use a SQLite connection opened with `mode=ro`, so a write fails in the
-  database itself. Startup refuses to replace a database file that the app did not create.
+- **Read-only data.** On Postgres the app signs in with a login that may only read, and it refuses to
+  start with one that can write. SQLite is opened with `mode=ro`. Either way a write fails in the
+  database itself. Setup refuses to replace a database that the app did not create.
 - **No free-form SQL.** The model picks a named operation. Its arguments are validated and bound as
   parameters.
 - **Prompt injection.** Supplier text is untrusted. The sample data includes a note telling the
@@ -231,9 +252,10 @@ no login, so anyone with the link can use your hourly allowance.
   £500" or "in August", instead of answering a different question.
 - **No silent fallback.** If the live model fails, the user sees why and chooses what to do.
 - **One connection per request.** A live reply can take a minute, and a small shared pool would leave
-  other users waiting for it. Opening a local SQLite file is cheap.
-- **SQLite and plain JavaScript.** The data is small and read-only, and the interface is one page.
-  Neither needs a server or a build step.
+  other users waiting for it. The Postgres pool can grow to match the number of request threads.
+- **Postgres, with SQLite as the no-setup option.** The same queries and tests run on both. Postgres
+  also enforces the links between tables, and separates the owner's login from the app's.
+- **Plain JavaScript.** The interface is one page, so it needs no build step.
 - **Refusal fallback.** Live requests use the API's server-side `fallbacks` option. If a safety filter
   declines a request by mistake, another Claude model answers, and the reply names the model used.
 

@@ -1,0 +1,48 @@
+# docker compose up --build    then open http://localhost:8000
+#
+# The database is not published outside this network, so its default passwords are for local use
+# only. Set your own in .env. Changing one later needs a fresh volume: docker compose down --volumes
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: mersey
+      POSTGRES_USER: mersey_owner
+      POSTGRES_PASSWORD: ${POSTGRES_OWNER_PASSWORD:-local-owner}
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      # Over TCP, because the server used for first-time setup answers only on its socket.
+      test: pg_isready --host 127.0.0.1 --username mersey_owner --dbname mersey
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Creates the data and the read-only login, then exits. Only this step has the owner's password.
+  setup:
+    build: .
+    image: mersey-freight-ops
+    command: python -m app.db.postgres
+    environment:
+      DATABASE_OWNER_URL: postgresql://mersey_owner:${POSTGRES_OWNER_PASSWORD:-local-owner}@db/mersey
+      DATABASE_URL: &app-url postgresql://mersey_app:${POSTGRES_APP_PASSWORD:-local-app}@db/mersey
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    image: mersey-freight-ops
+    environment:
+      DATABASE_URL: *app-url
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-}
+      AGENT_MODE: ${AGENT_MODE:-auto}
+      LIVE_REQUESTS_PER_HOUR: ${LIVE_REQUESTS_PER_HOUR:-60}
+    ports:
+      - "127.0.0.1:${APP_PORT:-8000}:8000"
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+
+volumes:
+  db:

@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     anthropic_model: str = "claude-opus-5-6"
     agent_mode: Literal["auto", "live", "demo"] = "auto"
     live_requests_per_hour: int = Field(default=60, ge=1)
+    # Postgres, with a login that can only read. Without it the app uses the SQLite file below.
+    database_url: SecretStr | None = None
     database_path: Path = ROOT / "data" / "mersey_freight.db"
 
     @property

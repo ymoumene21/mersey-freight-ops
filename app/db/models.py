@@ -1,4 +1,4 @@
-"""Relational schema. Money is stored as integer pence, so SQLite never holds a float amount."""
+"""Relational schema. Money is stored as integer pence, so no amount is ever a float."""
 
 from datetime import date
 

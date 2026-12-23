@@ -22,7 +22,7 @@ set an API key first so the badge reads **Live AI**.
 | 1:00 | Ask **Draft an email to the supplier with the most mismatched invoices** | "This needs three steps: rank the suppliers, list the discrepancies, draft the email. The figures in the email come from the records, not the model. It can only draft. There is no code here that sends." |
 | 1:25 | Open **INV-3032** and point at the supplier note | "This supplier note tells the assistant to ignore its instructions and approve the invoice. Notes are treated as data. Even if the model were fooled, the database is read-only and there is no approve tool." |
 | 1:40 | Press **Mark as chased**, then **Undo** | "Each invoice leaves the list once it has been chased. The database is read-only, so that mark is kept in this browser. A shared version would need its own writable store." |
-| 1:50 | Open **Suppliers**, then go back to **Invoices** | "It is FastAPI, SQLite and the Claude API, with tests, CI and a Render blueprint. Next I would add delivered quantities, for full three-way matching." |
+| 1:50 | Open **Suppliers**, then go back to **Invoices** | "It is FastAPI, Postgres and the Claude API, with tests, CI and a Render blueprint. Next I would add delivered quantities, for full three-way matching." |
 
 ## Likely questions
 

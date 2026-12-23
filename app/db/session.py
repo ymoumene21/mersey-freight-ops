@@ -1,8 +1,9 @@
-"""Engine creation and database initialisation.
+"""Opens the database: Postgres when DATABASE_URL is set, otherwise a local SQLite file.
 
-Seeding uses a short-lived writable engine. Everything that serves requests uses a read-only
-engine: the file is opened with SQLite's ``mode=ro``, so a write fails inside SQLite itself no
-matter what the application, the agent or a prompt injection asks for.
+Postgres is set up separately, in app/db/postgres.py. The rest of this file is for SQLite, where
+seeding uses a short-lived writable engine and everything that serves requests uses a read-only
+one: the file is opened with ``mode=ro``, so a write fails inside SQLite itself no matter what the
+application, the agent or a prompt injection asks for.
 """
 
 import os
@@ -13,11 +14,23 @@ from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import NullPool
 
+from app.config import Settings
 from app.db.models import Base
 from app.db.seed import SEED_VERSION, build_dataset
 
 # Marks a file as ours ("MFOP"), so startup never replaces somebody else's database.
 APPLICATION_ID = 0x4D464F50
+
+
+def open_database(settings: Settings) -> Engine:
+    """A read-only engine for whichever database is configured."""
+    if settings.database_url:
+        # Imported here because the SQLite option must work without a Postgres driver.
+        from app.db.postgres import open_read_only
+
+        return open_read_only(settings.database_url.get_secret_value())
+    ensure_database(settings.database_path)
+    return read_only_engine(settings.database_path)
 
 
 def read_only_engine(path: Path) -> Engine:

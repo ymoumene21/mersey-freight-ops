@@ -1,6 +1,9 @@
 # Direct runtime dependencies. requirements.txt is the compiled, fully pinned lock.
 anthropic
 fastapi
+psycopg
+# No build exists for Windows on ARM. Use Docker for Postgres there.
+psycopg-binary ; sys_platform != "win32" or platform_machine != "ARM64"
 pydantic
 pydantic-settings
 sqlalchemy

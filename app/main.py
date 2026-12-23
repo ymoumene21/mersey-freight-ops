@@ -19,7 +19,7 @@ from app.agent.live import create_client
 from app.agent.types import AgentError
 from app.api.routes import router
 from app.config import Settings, get_settings
-from app.db.session import ensure_database, read_only_engine
+from app.db.session import open_database
 from app.rate_limit import RollingLimit
 from app.services.errors import DomainError, NotFoundError
 
@@ -48,8 +48,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        ensure_database(settings.database_path)
-        app.state.engine = read_only_engine(settings.database_path)
+        app.state.engine = open_database(settings)
         app.state.client = None
         if settings.mode == "live":
             try:
